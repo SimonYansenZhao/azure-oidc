@@ -1,0 +1,37 @@
+name: azure-oidc
+
+on:
+  workflow_call:
+    secrets:
+      ARM_SUBSCRIPTION_ID:
+        required: true
+        description: Subscription ID.
+      ARM_CLIENT_ID:
+        required: true
+        description: Client ID.
+      ARM_TENANT_ID:
+        required: true
+        description: Tenant ID.
+
+jobs:
+  oidc-auth:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      id-token: write
+    steps:
+      - uses: hashicorp/setup-terraform@v4
+
+      - uses: actions/checkout@v7
+
+      - name: Try Terraform
+        env:
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+        run: |
+          cd .github/workflows/tf
+          terraform init
+          terraform apply -auto-approve
