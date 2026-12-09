@@ -1,2 +1,2 @@
 # azure-oidc
-Try Azure OIDC
+Try Azure OIDC from PR
