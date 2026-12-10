@@ -26,11 +26,11 @@ data "azurerm_platform_image" "ubuntu2404" {
   # Ubuntu image list: https://ubuntu.com/azure/docs/azure-how-to/instances/find-ubuntu-images/#find-ubuntu-images
   # Offer equals to Product ID.
   # SKU equals to Plan ID.
-  location = "East US"
-  publisher = "Canonical"
+  location = "eastus"
+  publisher = "canonical"
   offer = "ubuntu-24_04-lts"
   sku = "server"
-  version = "latest"
+  version = "ubuntu-pro-gen1"
 }
 
 
