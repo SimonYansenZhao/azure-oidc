@@ -30,6 +30,7 @@ data "azurerm_platform_image" "ubuntu2404" {
   publisher = "canonical"
   offer = "ubuntu-24_04-lts"
   sku = "server"
+  version = "latest"
 }
 
 
