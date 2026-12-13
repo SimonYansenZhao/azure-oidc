@@ -12,7 +12,11 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    key_vault {
+      recover_soft_deleted_key_vaults = false
+    }
+  }
   use_oidc = true
 }
 
@@ -28,134 +32,105 @@ variable "unique_name" {
   default = null
 }
 
-variable "password" {
-  sensitive = true
-}
-
 
 ######################################################################
 # Local variables
 ######################################################################
 locals {
   resource_group_name = var.unique_name
-  virtual_network_name = var.unique_name
-  subnet_name = var.unique_name
-  public_ip_name = var.unique_name
-  network_interface_name = var.unique_name
-  ip_configuration_name = var.unique_name
-  network_security_group_name = var.unique_name
-  security_rule_name = var.unique_name
-  vm_name = var.unique_name
-  admin_username = "adminuser"
+  log_analytics_workspace_name = var.unique_name
+  application_insights_name = var.unique_name
+  key_vault_name = var.unique_name
+  storage_account_name = var.unique_name
+  container_registry_name = var.unique_name
+  machine_learning_workspace_name = var.unique_name
+  compute_instance_name = var.unique_name
+  compute_cluster_name = var.unique_name
 }
 
 
 ######################################################################
 # Resources
 ######################################################################
+data "azurerm_client_config" "default" {
+  # It outputs client_id, tenant_id, subscription_id, object_id.
+  # See https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config
+}
+
 resource "azurerm_resource_group" "default" {
   # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group
   name = local.resource_group_name
   location = var.location
 }
 
-resource "azurerm_virtual_network" "default" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network
-  name = local.virtual_network_name
+resource "azurerm_log_analytics_workspace" "default" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/log_analytics_workspace
+  # It is recommended to use [workspace-based Application Insights](https://learn.microsoft.com/en-us/previous-versions/azure/azure-monitor/app/convert-classic-resource),
+  # but it is fine without being based on workspace.
+  name = local.log_analytics_workspace_name
   location = azurerm_resource_group.default.location
   resource_group_name = azurerm_resource_group.default.name
-  address_space = ["10.0.0.0/16"]
+  sku = "PerGB2018"
 }
 
-resource "azurerm_subnet" "default" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet
-  name = local.subnet_name
-  resource_group_name = azurerm_resource_group.default.name
-  virtual_network_name = azurerm_virtual_network.default.name
-  address_prefixes = ["10.0.1.0/24"]
-}
-
-resource "azurerm_public_ip" "default" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/public_ip
-  name = local.public_ip_name
-  resource_group_name = azurerm_resource_group.default.name
+resource "azurerm_application_insights" "default" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_insights
+  name = local.application_insights_name
   location = azurerm_resource_group.default.location
-  allocation_method = "Static"
+  resource_group_name = azurerm_resource_group.default.name
+  workspace_id = azurerm_log_analytics_workspace.default.id
+  application_type = "web"
+}
 
-  lifecycle {
-    create_before_destroy = true
+resource "azurerm_key_vault" "default" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault
+  name = local.key_vault_name
+  location = azurerm_resource_group.default.location
+  resource_group_name = azurerm_resource_group.default.name
+  rbac_authorization_enabled = false
+  sku_name = "standard"
+  tenant_id = data.azurerm_client_config.default.tenant_id
+  purge_protection_enabled = false
+}
+
+resource "azurerm_storage_account" "default" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_account
+  name = local.storage_account_name
+  location = azurerm_resource_group.default.location
+  resource_group_name = azurerm_resource_group.default.name
+  account_tier = "Standard"
+  account_replication_type = "LRS"
+}
+
+resource "azurerm_container_registry" "default" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_registry
+  name = local.container_registry_name
+  location = azurerm_resource_group.default.location
+  resource_group_name = azurerm_resource_group.default.name
+  sku = "Standard"
+  admin_enabled = true
+}
+
+resource "azurerm_machine_learning_workspace" "default" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/machine_learning_workspace
+  name = local.machine_learning_workspace_name
+  location = azurerm_resource_group.default.location
+  resource_group_name = azurerm_resource_group.default.name
+  application_insights_id = azurerm_application_insights.default.id
+  key_vault_id = azurerm_key_vault.default.id
+  storage_account_id = azurerm_storage_account.default.id
+  container_registry_id = azurerm_container_registry.default.id
+  public_network_access_enabled = true
+
+  identity {
+    type = "SystemAssigned"
   }
 }
 
-resource "azurerm_network_interface" "default" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_interface
-  name = local.network_interface_name
+resource "azurerm_machine_learning_compute_instance" "main" {
+  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/machine_learning_compute_instance
+  name = local.compute_instance_name
   location = azurerm_resource_group.default.location
-  resource_group_name = azurerm_resource_group.default.name
-
-  ip_configuration {
-    name = local.ip_configuration_name
-    subnet_id = azurerm_subnet.default.id
-    private_ip_address_allocation = "Dynamic"
-    public_ip_address_id = azurerm_public_ip.default.id
-  }
-}
-
-resource "azurerm_network_security_group" "default" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_security_group
-  name = local.network_security_group_name
-  location = azurerm_resource_group.default.location
-  resource_group_name = azurerm_resource_group.default.name
-  security_rule = []
-
-}
-
-resource "azurerm_network_security_rule" "ssh" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_security_rule
-  name = local.security_rule_name
-  resource_group_name = azurerm_resource_group.default.name
-  network_security_group_name = azurerm_network_security_group.default.name
-  priority = 100
-  direction = "Inbound"
-  access = "Allow"
-  protocol = "Tcp"
-  source_port_range = "*"
-  destination_port_range = "22"
-  source_address_prefix = "*"
-  destination_address_prefix  = "*"
-}
-
-resource "azurerm_network_interface_security_group_association" "default" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_interface_security_group_association
-  network_interface_id = azurerm_network_interface.default.id
-  network_security_group_id = azurerm_network_security_group.default.id
-}
-
-resource "azurerm_linux_virtual_machine" "cpu" {
-  # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine
-  name = local.vm_name
-  resource_group_name = azurerm_resource_group.default.name
-  location = azurerm_resource_group.default.location
-  size = "Standard_F1als_v7"
-
-  admin_username = local.admin_username
-  admin_password = var.password
-  disable_password_authentication = false
-
-  network_interface_ids = [
-    azurerm_network_interface.default.id
-  ]
-
-  os_disk {
-    caching = "ReadWrite"
-    storage_account_type = "StandardSSD_LRS"
-    disk_size_gb = 100
-  }
-
-  source_image_reference {
-    publisher = "canonical"
-    offer = "ubuntu-24_04-lts"
-    sku = "server"
-    version = "latest"
-  }
+  machine_learning_workspace_id = azurerm_machine_learning_workspace.default.id
+  virtual_machine_size = "Standard_F1als_v7"
 }

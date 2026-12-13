@@ -12,9 +12,6 @@ on:
       ARM_TENANT_ID:
         required: true
         description: Tenant ID.
-      PASSWORD:
-        required: true
-        description: VM login password
 
 jobs:
   oidc-auth:
@@ -34,7 +31,6 @@ jobs:
           ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
           ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-          PASSWORD: ${{ secrets.PASSWORD }}
         run: |
           commit="$(echo ${{ github.sha }} | head -c 5)"
           name_template="tftest-${commit}-${{ github.run_attempt }}-XXXXXX"
@@ -43,4 +39,4 @@ jobs:
 
           cd .github/workflows/tf
           terraform init
-          terraform apply -auto-approve -var unique_name="${unique_name}" -var password="${PASSWORD}"
+          terraform apply -auto-approve -var unique_name="${unique_name}"
