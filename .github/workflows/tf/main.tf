@@ -130,7 +130,6 @@ resource "azurerm_machine_learning_workspace" "default" {
 resource "azurerm_machine_learning_compute_instance" "main" {
   # https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/machine_learning_compute_instance
   name = local.compute_instance_name
-  location = azurerm_resource_group.default.location
   machine_learning_workspace_id = azurerm_machine_learning_workspace.default.id
   virtual_machine_size = "Standard_F1als_v7"
 }
