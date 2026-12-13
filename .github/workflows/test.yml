@@ -1,4 +1,4 @@
-name: azure-oidc-test
+name: azure-vm-test
 
 on:
   push:
