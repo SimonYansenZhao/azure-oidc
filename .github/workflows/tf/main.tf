@@ -136,7 +136,7 @@ resource "azurerm_linux_virtual_machine" "cpu" {
   name = local.vm_name
   resource_group_name = azurerm_resource_group.default.name
   location = azurerm_resource_group.default.location
-  size = "F1als_v7"
+  size = "Standard_F1als_v7"
 
   admin_username = local.admin_username
   admin_password = var.password
