@@ -42,7 +42,7 @@ locals {
   subnet_name = var.unique_name
   public_ip_name = var.unique_name
   network_interface_name = var.unique_name
-  ip_configuraiton_name = var.unique_name
+  ip_configuration_name = var.unique_name
   network_security_group_name = var.unique_name
   security_rule_name = var.unique_name
   vm_name = var.unique_name
