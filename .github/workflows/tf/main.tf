@@ -41,8 +41,8 @@ locals {
   log_analytics_workspace_name = var.unique_name
   application_insights_name = var.unique_name
   key_vault_name = var.unique_name
-  storage_account_name = var.unique_name
-  container_registry_name = var.unique_name
+  storage_account_name = replace(replace(var.unique_name, "-", ""), "_", "")
+  container_registry_name = replace(replace(var.unique_name, "-", ""), "_", "")
   machine_learning_workspace_name = var.unique_name
   compute_instance_name = var.unique_name
   compute_cluster_name = var.unique_name
